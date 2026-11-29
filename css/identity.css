@@ -1,0 +1,50 @@
+/* css/identity.css — Identity Verification pages (extends css/voice.css) */
+.page.wide{ max-width:640px; }
+.svc-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.svc{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 12px; text-align:center; cursor:pointer; position:relative; min-height:128px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; }
+.svc .ic{ font-size:30px; line-height:1; margin-bottom:2px; }
+.svc .nm{ font-weight:600; font-size:13.5px; color:var(--ink); line-height:1.25; }
+.svc .pr{ font-family:var(--font-mono); font-size:13px; color:var(--teal); font-weight:600; }
+.svc .tag{ font-size:10.5px; font-weight:700; letter-spacing:.04em; padding:3px 8px; border-radius:20px; margin-top:auto; }
+.svc.off{ opacity:.6; cursor:not-allowed; background:var(--paper-dim); }
+.tag.ok{ background:var(--teal-soft); color:var(--teal); }
+.tag.nc{ background:var(--rust-soft); color:var(--rust); }
+.tag.dis{ background:var(--ochre-soft); color:#8a5f14; }
+.sheet-bd{ position:fixed; inset:0; background:rgba(20,32,28,.6); display:none; align-items:flex-end; justify-content:center; z-index:60; }
+.sheet-bd.open{ display:flex; }
+.sheet{ background:var(--paper); width:100%; max-width:520px; border-radius:16px 16px 0 0; padding:20px 18px 24px; max-height:92vh; overflow:auto; }
+.sheet h3{ font-size:18px; margin-bottom:4px; }
+.sheet .sub{ color:var(--ink-soft); font-size:13px; margin-bottom:14px; }
+.sheet .field input{ width:100%; }
+.sheet .cost{ display:flex; justify-content:space-between; background:var(--paper-dim); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:12px; }
+.sheet .note{ font-size:12px; color:var(--ink-soft); margin:8px 0 0; text-align:center; }
+.btn-ghost{ background:transparent; border:1px solid var(--line); color:var(--ink); }
+.btn.sm{ padding:8px 10px; font-size:12px; width:auto; }
+.row-actions{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+.hrow{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+.hrow .top{ display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+.hrow .who{ font-weight:700; font-size:14px; word-break:break-word; }
+.hrow .meta{ font-size:12px; color:var(--ink-soft); margin-top:2px; word-break:break-all; }
+.hrow .amt{ font-family:var(--font-mono); font-weight:600; font-size:13px; white-space:nowrap; }
+.st{ font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:.04em; }
+.st.success{ background:var(--teal-soft); color:var(--teal); }
+.st.failed{ background:var(--rust-soft); color:var(--rust); }
+.st.pending{ background:var(--ochre-soft); color:#8a5f14; }
+.filters{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.filters input,.filters select{ flex:1; min-width:120px; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; font-family:inherit; font-size:14px; }
+.result-head{ text-align:center; padding:18px 10px 8px; }
+.result-head .big{ font-size:46px; }
+.result-head h2{ font-size:20px; margin-top:6px; }
+.kv{ display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px dashed var(--line); font-size:13.5px; }
+.kv:last-child{ border-bottom:0; }
+.kv .k{ color:var(--ink-soft); }
+.kv .v{ font-weight:600; text-align:right; word-break:break-word; }
+.photo{ width:96px; height:116px; object-fit:cover; border-radius:8px; border:1px solid var(--line); display:block; margin:0 auto 10px; }
+.disclaimer{ font-size:11.5px; color:var(--ink-soft); text-align:center; margin-top:10px; }
+.btn-col{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+.btn-green{ background:var(--teal); color:#fff; }
+@media print{
+  body{ background:#fff !important; }
+  .topbar,.btn-col,#toast-wrap,#hdh-nav-toggle,#hdh-nav-drawer,#hdh-nav-backdrop,.no-print{ display:none !important; }
+  .card{ box-shadow:none !important; border:1px solid #999 !important; }
+}
