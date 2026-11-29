@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Identity Verification Services — Hadejia Data Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/voice.css">
+<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/identity.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1B2540">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+</head>
+<body>
+<div class="topbar">
+  <a href="dashboard.html">← Back</a>
+  <h1>Identity Verification</h1>
+</div>
+
+<div class="page wide">
+  <div class="card balance-card">
+    <div class="label">Wallet Balance</div>
+    <div class="amount mono" id="wallet-balance">Loading…</div>
+  </div>
+  <a class="btn btn-ghost" href="verification-history.html" style="display:block;text-align:center;text-decoration:none;margin-bottom:12px;background:var(--paper);">📂 Verification History</a>
+  <div id="svc-box" class="svc-grid"><div class="card" style="grid-column:1/-1;">Loading services…</div></div>
+  <p class="disclaimer">Results come straight from the verification provider. You are charged once per verification — viewing or downloading an old result again is always free.</p>
+</div>
+
+<div class="sheet-bd" id="sheet-bd">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div id="toast-wrap"></div>
+
+<script src="js/supabase.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/pin-modal.js"></script>
+<script src="js/identity-common.js"></script>
+<script src="js/identity.js"></script>
+<script src="js/pwa-register.js"></script>
+</body>
+</html>
