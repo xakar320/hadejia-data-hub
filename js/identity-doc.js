@@ -1,100 +1,299 @@
-// js/identity-doc.js — builds PDF / JPG / print copies of an ALREADY STORED result.
-// It only uses data the server already saved (id-get). No provider call, no charge.
-// The report is a Hadejia Data Hub verification report — NOT an official NIMC/NIBSS document.
+// js/identity-doc.js — builds Verification Reports AND Premium NIN Cards (PDF / JPG / Print)
 const HDHDoc = (function () {
   const NOTE = 'Hadejia Data Hub verification report. Generated from the provider response. This is not an official NIMC / NIBSS document.';
 
   function rows(r) {
     const base = [
-      ['Report ID', r.report_id], ['Verification Type', r.service_name], ['Customer Name', r.customer_name],
-      ['Status', r.status === 'success' ? 'VERIFIED' : String(r.status).toUpperCase()], ['Date', new Date(r.created_at).toLocaleString('en-NG')]
+      ['Report ID', r.report_id],
+      ['Verification Type', r.service_name],
+      ['Customer Name', r.customer_name],
+      ['Status', r.status === 'success' ? 'VERIFIED' : String(r.status).toUpperCase()],
+      ['Date', new Date(r.created_at).toLocaleString('en-NG')]
     ];
     const res = (r.result && r.result.fields) || [];
     return { base, res, name: (r.result && r.result.name) || r.subject_name || '' };
   }
 
+  function extractCardData(r) {
+    const res = (r.result && r.result.fields) || [];
+    const map = {};
+    res.forEach(f => {
+      map[String(f.label).toLowerCase().trim()] = String(f.value || '').trim();
+    });
+
+    const getVal = (...keys) => {
+      for (const k of keys) {
+        if (map[k]) return map[k];
+      }
+      return '';
+    };
+
+    const surname = getVal('surname', 'last name', 'lastname').toUpperCase();
+    const firstname = getVal('firstname', 'first name').toUpperCase();
+    const middlename = getVal('middlename', 'middle name').toUpperCase();
+    const fullName = (r.result && r.result.name) || r.subject_name || [surname, firstname, middlename].filter(Boolean).join(' ');
+
+    const dob = getVal('birthdate', 'date of birth', 'dob');
+    const genderRaw = getVal('gender', 'sex').toUpperCase();
+    const gender = genderRaw.startsWith('M') ? 'M' : genderRaw.startsWith('F') ? 'F' : genderRaw;
+    const rawNin = getVal('nin', 'id number', 'id_number').replace(/\s+/g, '');
+    const formattedNin = rawNin.length === 11
+      ? `${rawNin.slice(0, 4)}   ${rawNin.slice(4, 7)}   ${rawNin.slice(7, 11)}`
+      : rawNin;
+
+    const issueDate = new Date(r.created_at || Date.now()).toLocaleDateString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    return {
+      surname: surname || fullName.split(' ')[0] || '',
+      givenNames: [firstname, middlename].filter(Boolean).join(' ') || fullName.split(' ').slice(1).join(' '),
+      fullName: fullName.toUpperCase(),
+      dob,
+      gender,
+      nin: formattedNin,
+      rawNin,
+      issueDate,
+      trackingId: getVal('trackingid', 'tracking id') || r.report_id
+    };
+  }
+
   function save(blob, name) {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
 
   function loadImg(src) {
-    return new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+    return new Promise((ok) => {
+      if (!src) return ok(null);
+      const i = new Image();
+      i.crossOrigin = 'anonymous';
+      i.onload = () => ok(i);
+      i.onerror = () => ok(null);
+      i.src = src;
+    });
   }
 
-  async function toJpg(r) {
-    const { base, res, name } = rows(r);
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  // Draws Front and Back of Premium Card onto a high-res Canvas
+  async function renderPremiumCanvas(r) {
+    const d = extractCardData(r);
     const photo = await loadImg(r.photo_data_url);
-    const W = 900, pad = 40, lh = 40;
-    const all = base.concat(res.map(f => [f.label, f.value]));
-    const H = 260 + (name ? 60 : 0) + all.length * lh + 120;
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
+
+    const W = 1100, H = 1480;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
     const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#1B2540'; g.fillRect(0, 0, W, 120);
-    g.fillStyle = '#C6F135'; g.fillRect(0, 120, W, 8);
-    g.fillStyle = '#fff'; g.font = 'bold 34px sans-serif'; g.fillText('Hadejia Data Hub', pad, 58);
-    g.font = '22px sans-serif'; g.fillText('Verification Report — ' + (r.status === 'success' ? 'Successful' : r.status), pad, 94);
-    let y = 170;
-    if (photo) { g.drawImage(photo, W - pad - 150, 150, 150, 180); }
-    if (name) { g.fillStyle = '#14201C'; g.font = 'bold 30px sans-serif'; g.fillText(name, pad, y); y += 50; }
-    g.font = '22px sans-serif';
-    all.forEach(([k, v]) => {
-      g.fillStyle = '#6a746d'; g.fillText(String(k), pad, y);
-      g.fillStyle = '#14201C'; g.font = 'bold 22px sans-serif';
-      const val = String(v == null ? '' : v); const lim = photo && y < 340 ? 22 : 36;
-      g.fillText(val.length > lim ? val.slice(0, lim - 1) + '…' : val, 330, y);
-      g.font = '22px sans-serif'; y += lh;
+
+    // Background page
+    g.fillStyle = '#F3F5F4';
+    g.fillRect(0, 0, W, H);
+
+    const cardW = 940, cardH = 590, cx = (W - cardW) / 2;
+
+    // ================= FRONT OF CARD =================
+    const fy = 70;
+    g.save();
+    roundRect(g, cx, fy, cardW, cardH, 28);
+    g.clip();
+
+    // Card Gradient Background
+    const grad = g.createLinearGradient(cx, fy, cx + cardW, fy + cardH);
+    grad.addColorStop(0, '#FFFFFF');
+    grad.addColorStop(0.5, '#F4FBF6');
+    grad.addColorStop(1, '#E4F4E9');
+    g.fillStyle = grad;
+    g.fillRect(cx, fy, cardW, cardH);
+
+    // Subtle Decorative Security Circles
+    g.strokeStyle = 'rgba(0, 135, 81, 0.08)';
+    g.lineWidth = 3;
+    for (let rad = 80; rad <= 420; rad += 45) {
+      g.beginPath();
+      g.arc(cx + cardW - 180, fy + cardH / 2, rad, 0, Math.PI * 2);
+      g.stroke();
+    }
+
+    // Top Green Header Strip
+    g.fillStyle = '#008751';
+    g.fillRect(cx, fy, cardW, 18);
+
+    // Header Titles
+    g.fillStyle = '#006B3F';
+    g.font = 'bold 28px Arial, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('FEDERAL REPUBLIC OF NIGERIA', cx + cardW / 2, fy + 64);
+
+    g.fillStyle = '#1B2540';
+    g.font = 'bold 21px Arial, sans-serif';
+    g.fillText('DIGITAL NIN SLIP — PREMIUM CARD', cx + cardW / 2, fy + 96);
+
+    // Photo Box
+    const px = cx + 45, py = fy + 135, pw = 210, ph = 255;
+    g.fillStyle = '#E2E8F0';
+    g.fillRect(px, py, pw, ph);
+    if (photo) {
+      g.drawImage(photo, px, py, pw, ph);
+    } else {
+      g.fillStyle = '#64748B';
+      g.font = 'bold 18px Arial, sans-serif';
+      g.fillText('NO PHOTO', px + pw / 2, py + ph / 2);
+    }
+    g.strokeStyle = '#008751';
+    g.lineWidth = 3;
+    g.strokeRect(px, py, pw, ph);
+
+    // Details Text
+    g.textAlign = 'left';
+    const tx = px + pw + 40;
+    let ty = fy + 165;
+
+    const drawField = (lbl, val, yPos) => {
+      g.fillStyle = '#526058';
+      g.font = 'bold 16px Arial, sans-serif';
+      g.fillText(lbl, tx, yPos);
+      g.fillStyle = '#0F172A';
+      g.font = 'bold 26px Arial, sans-serif';
+      g.fillText(val || '—', tx, yPos + 30);
+    };
+
+    drawField('SURNAME / NOM', d.surname, ty);
+    drawField('GIVEN NAMES / PRÉNOMS', d.givenNames, ty + 82);
+    drawField('DATE OF BIRTH', d.dob, ty + 164);
+
+    // Gender & Issue Date side by side
+    g.fillStyle = '#526058';
+    g.font = 'bold 16px Arial, sans-serif';
+    g.fillText('SEX / SEXE', tx + 290, ty + 164);
+    g.fillStyle = '#0F172A';
+    g.font = 'bold 26px Arial, sans-serif';
+    g.fillText(d.gender || '—', tx + 290, ty + 194);
+
+    g.fillStyle = '#526058';
+    g.font = 'bold 16px Arial, sans-serif';
+    g.fillText('ISSUE DATE', tx + 430, ty + 164);
+    g.fillStyle = '#0F172A';
+    g.font = 'bold 22px Arial, sans-serif';
+    g.fillText(d.issueDate, tx + 430, ty + 194);
+
+    // NGA Watermark Badge on Right
+    g.fillStyle = 'rgba(0, 135, 81, 0.14)';
+    g.font = 'bold 44px Arial, sans-serif';
+    g.fillText('NGA', cx + cardW - 145, fy + 185);
+
+    // Bottom NIN Highlight Box
+    const ninY = fy + 435;
+    g.fillStyle = 'rgba(0, 135, 81, 0.08)';
+    g.fillRect(cx + 35, ninY, cardW - 70, 115);
+
+    g.textAlign = 'center';
+    g.fillStyle = '#006B3F';
+    g.font = 'bold 18px Arial, sans-serif';
+    g.fillText('NATIONAL IDENTIFICATION NUMBER (NIN)', cx + cardW / 2, ninY + 34);
+
+    g.fillStyle = '#0A192F';
+    g.font = 'bold 48px Courier New, monospace';
+    g.fillText(d.nin || 'NOT AVAILABLE', cx + cardW / 2, ninY + 88);
+
+    g.restore();
+    // Card Outer Border
+    g.strokeStyle = '#94A3B8';
+    g.lineWidth = 2;
+    roundRect(g, cx, fy, cardW, cardH, 28);
+    g.stroke();
+
+    // ================= BACK OF CARD =================
+    const by = fy + cardH + 70;
+    g.save();
+    roundRect(g, cx, by, cardW, cardH, 28);
+    g.clip();
+
+    g.fillStyle = '#FFFFFF';
+    g.fillRect(cx, by, cardW, cardH);
+
+    // Top Strip
+    g.fillStyle = '#1B2540';
+    g.fillRect(cx, by, cardW, 65);
+    g.fillStyle = '#FFFFFF';
+    g.font = 'bold 22px Arial, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('IMPORTANT INFORMATION & USAGE TERMS', cx + cardW / 2, by + 40);
+
+    // Instructions
+    g.textAlign = 'left';
+    g.fillStyle = '#1E293B';
+    g.font = '20px Arial, sans-serif';
+    const notes = [
+      '1. This Digital NIN Slip / Card is generated from verified identity records.',
+      '2. Keep your National Identification Number (NIN) confidential at all times.',
+      '3. Cut along the card border and laminate for durable wallet use.',
+      '4. Verification Reference: ' + d.trackingId
+    ];
+    let ny = by + 130;
+    notes.forEach(line => {
+      g.fillText(line, cx + 55, ny);
+      ny += 48;
     });
-    g.fillStyle = '#6a746d'; g.font = '16px sans-serif';
-    const words = NOTE.split(' '); let line = '', ly = H - 70;
-    words.forEach(w => { if (g.measureText(line + w).width > W - 2 * pad) { g.fillText(line, pad, ly); line = ''; ly += 22; } line += w + ' '; });
-    g.fillText(line, pad, ly);
-    return new Promise((ok) => c.toBlob(b => { save(b, r.report_id + '.jpg'); ok(); }, 'image/jpeg', 0.92));
+
+    // Bottom Security Footer on Back
+    g.fillStyle = '#F1F5F9';
+    g.fillRect(cx, by + cardH - 130, cardW, 130);
+    g.fillStyle = '#008751';
+    g.fillRect(cx, by + cardH - 18, cardW, 18);
+
+    g.textAlign = 'center';
+    g.fillStyle = '#334155';
+    g.font = 'bold 19px Arial, sans-serif';
+    g.fillText('VERIFIED BY HADEJIA DATA HUB IDENTITY PORTAL', cx + cardW / 2, by + cardH - 78);
+    g.font = '16px Arial, sans-serif';
+    g.fillStyle = '#64748B';
+    g.fillText('Report ID: ' + r.report_id + '  •  Date: ' + d.issueDate, cx + cardW / 2, by + cardH - 45);
+
+    g.restore();
+    g.strokeStyle = '#94A3B8';
+    g.lineWidth = 2;
+    roundRect(g, cx, by, cardW, cardH, 28);
+    g.stroke();
+
+    // Cut guide text between cards
+    g.fillStyle = '#64748B';
+    g.font = 'bold 16px Arial, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('✂ ---------------- FOLD OR CUT ALONG CARD BORDERS ---------------- ✂', W / 2, fy + cardH + 42);
+
+    return c;
   }
 
-  async function toPdf(r) {
+  async function toPremiumJpg(r) {
+    const c = await renderPremiumCanvas(r);
+    return new Promise((ok) => c.toBlob(b => {
+      save(b, (r.report_id || 'NIN') + '-PREMIUM-CARD.jpg');
+      ok();
+    }, 'image/jpeg', 0.95));
+  }
+
+  async function toPremiumPdf(r) {
     if (!window.jspdf) throw new Error('PDF tool could not load. Check your connection and try again.');
-    const { base, res, name } = rows(r);
+    const c = await renderPremiumCanvas(r);
+    const imgData = c.toDataURL('image/jpeg', 0.95);
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
-    const pw = 595; const m = 40; let y = 0;
-    doc.setFillColor(27, 37, 64); doc.rect(0, 0, pw, 80, 'F');
-    doc.setFillColor(198, 241, 53); doc.rect(0, 80, pw, 5, 'F');
-    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.text('Hadejia Data Hub', m, 40);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.text('Verification Report - ' + (r.status === 'success' ? 'Successful' : r.status), m, 62);
-    y = 120; doc.setTextColor(20, 32, 28);
-    if (r.photo_data_url) { try { doc.addImage(r.photo_data_url, 'JPEG', pw - m - 90, 105, 90, 110); } catch (e) { /* skip photo */ } }
-    if (name) { doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text(name, m, y); y += 28; }
-    doc.setFontSize(11);
-    base.concat(res.map(f => [f.label, f.value])).forEach(([k, v]) => {
-      if (y > 780) { doc.addPage(); y = 50; }
-      doc.setFont('helvetica', 'normal'); doc.setTextColor(106, 116, 109); doc.text(String(k), m, y);
-      doc.setFont('helvetica', 'bold'); doc.setTextColor(20, 32, 28);
-      const lines = doc.splitTextToSize(String(v == null ? '' : v), 260);
-      doc.text(lines, 200, y); y += 18 * Math.max(lines.length, 1);
-    });
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(106, 116, 109);
-    doc.text(doc.splitTextToSize(NOTE, pw - 2 * m), m, 810);
-    save(doc.output('blob'), r.report_id + '.pdf');
-  }
-
-  function print(r) {
-    const { base, res, name } = rows(r);
-    const all = base.concat(res.map(f => [f.label, f.value]));
-    const e = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const w = window.open('', '_blank');
-    if (!w) { alert('Allow pop-ups to print, or use Download PDF.'); return; }
-    w.document.write(`<!doctype html><title>${e(r.report_id)}</title><meta name="viewport" content="width=device-width,initial-scale=1">
-      <body style="font-family:Arial,sans-serif;max-width:640px;margin:20px auto;padding:0 14px;color:#14201C">
-      <div style="background:#1B2540;color:#fff;padding:18px;border-bottom:6px solid #C6F135"><b style="font-size:22px">Hadejia Data Hub</b><br>Verification Report</div>
-      ${r.photo_data_url ? `<img src="${r.photo_data_url}" style="float:right;width:90px;margin:14px 0 0 10px;border:1px solid #ccc">` : ''}
-      ${name ? `<h2>${e(name)}</h2>` : ''}
-      ${all.map(([k, v]) => `<div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed #ccc;padding:7px 0"><span style="color:#666">${e(k)}</span><b style="text-align:right">${e(v)}</b></div>`).join('')}
-      <p style="font-size:11px;color:#666;margin-top:18px">${e(NOTE)}</p>
-      <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body>`);
-    w.document.close();
-  }
-
-  return { toJpg, toPdf, print };
-})();
+    // Center nicely on A4 (595 x 842 pt)
+    doc.addImage(imgData, 'JPEG', 25, 20, 545, 735);
+      
