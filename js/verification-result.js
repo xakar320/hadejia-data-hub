@@ -14,7 +14,7 @@ async function init() {
 function render() {
   const ok = rec.status === 'success', pend = rec.status === 'pending';
   const fields = (rec.result && rec.result.fields) || [];
-  const isNinService = ['nin', 'nin_slip', 'nin_phone', 'nin_demography', 'vnin'].includes(rec.service_code);
+  const isNinService = ['nin', 'nin_slip', 'nin_phone', 'nin_tracking', 'nin_demography', 'vnin'].includes(rec.service_code);
   const kv = (k, v) => `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`;
   $('#box').innerHTML = `
     <div class="result-head">
