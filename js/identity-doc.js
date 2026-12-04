@@ -90,13 +90,11 @@ const HDHDoc = (function () {
     });
   }
 
-  // Loads QR Code image with offline deterministic fallback matrix if offline
   async function loadQrImage(text, size) {
     const url = `https://qrserver.com{size}x${size}&margin=2&data=${encodeURIComponent(text)}`;
     const img = await loadImg(url);
     if (img) return img;
 
-    // Offline fallback: draw crisp deterministic QR-style verification matrix
     const c = document.createElement('canvas');
     c.width = size; c.height = size;
     const g = c.getContext('2d');
@@ -105,7 +103,7 @@ const HDHDoc = (function () {
     const cells = 21;
     const cell = size / cells;
     let hash = 2166136261;
-    for (let i = 0; i < text.length; i++) {
+    for (let i = 0; i !== text.length; i++) {
       hash ^= text.charCodeAt(i);
       hash = Math.imul(hash, 16777619);
     }
@@ -121,9 +119,12 @@ const HDHDoc = (function () {
     drawFinder(cells - 7, 0);
     drawFinder(0, cells - 7);
     g.fillStyle = '#0F172A';
-    for (let y = 0; y < cells; y++) {
-      for (let x = 0; x < cells; x++) {
-        if ((x < 8 && y < 8) || (x >= cells - 8 && y < 8) || (x < 8 && y >= cells - 8)) continue;
+    for (let y = 0; y !== cells; y++) {
+      for (let x = 0; x !== cells; x++) {
+        const topLeft = (x <= 7 && y <= 7);
+        const topRight = (x >= cells - 8 && y <= 7);
+        const botLeft = (x <= 7 && y >= cells - 8);
+        if (topLeft || topRight || botLeft) continue;
         hash = (hash ^ (x * 37 + y * 91)) * 1664525 + 1013904223;
         if ((hash >>> 28) & 1) {
           g.fillRect(x * cell, y * cell, cell, cell);
@@ -147,9 +148,6 @@ const HDHDoc = (function () {
     ctx.closePath();
   }
 
-  // =========================================================================
-  // 1) PREMIUM PLASTIC NIN CARD (Front + Back with QR Code)
-  // =========================================================================
   async function renderPremiumCanvas(r) {
     const d = extractCardData(r);
     const qrPayload = `NIN:${d.rawNin}|NAME:${d.fullName}|DOB:${d.dob}|REF:${r.report_id}`;
@@ -168,7 +166,7 @@ const HDHDoc = (function () {
 
     const cardW = 940, cardH = 590, cx = (W - cardW) / 2;
 
-    // ---- FRONT OF PREMIUM CARD ----
+    // FRONT OF PREMIUM CARD
     const fy = 70;
     g.save();
     roundRect(g, cx, fy, cardW, cardH, 28);
@@ -181,7 +179,6 @@ const HDHDoc = (function () {
     g.fillStyle = grad;
     g.fillRect(cx, fy, cardW, cardH);
 
-    // Guilloche security circles
     g.strokeStyle = 'rgba(0, 135, 81, 0.08)';
     g.lineWidth = 3;
     for (let rad = 80; rad <= 420; rad += 45) {
@@ -190,7 +187,6 @@ const HDHDoc = (function () {
       g.stroke();
     }
 
-    // Green Header Strip
     g.fillStyle = '#008751';
     g.fillRect(cx, fy, cardW, 18);
 
@@ -203,7 +199,6 @@ const HDHDoc = (function () {
     g.font = 'bold 21px Arial, sans-serif';
     g.fillText('DIGITAL NIN SLIP — PREMIUM CARD', cx + cardW / 2, fy + 96);
 
-    // Photo
     const px = cx + 45, py = fy + 135, pw = 205, ph = 250;
     g.fillStyle = '#E2E8F0';
     g.fillRect(px, py, pw, ph);
@@ -218,7 +213,6 @@ const HDHDoc = (function () {
     g.lineWidth = 3;
     g.strokeRect(px, py, pw, ph);
 
-    // Fields
     g.textAlign = 'left';
     const tx = px + pw + 35;
     const ty = fy + 162;
@@ -237,7 +231,6 @@ const HDHDoc = (function () {
     drawField('DATE OF BIRTH', d.dob, tx, ty + 160);
     drawField('SEX', d.gender, tx + 245, ty + 160);
 
-    // QR Code on Front Right
     if (qr) {
       const qx = cx + cardW - 195, qy = fy + 135, qs = 155;
       g.fillStyle = '#FFFFFF';
@@ -256,7 +249,6 @@ const HDHDoc = (function () {
       g.fillText(d.issueDate, qx + qs / 2, qy + qs + 48);
     }
 
-    // Bottom NIN Box
     const ninY = fy + 432;
     g.fillStyle = 'rgba(0, 135, 81, 0.09)';
     g.fillRect(cx + 35, ninY, cardW - 70, 118);
@@ -276,7 +268,7 @@ const HDHDoc = (function () {
     roundRect(g, cx, fy, cardW, cardH, 28);
     g.stroke();
 
-    // ---- BACK OF PREMIUM CARD ----
+    // BACK OF PREMIUM CARD
     const by = fy + cardH + 70;
     g.save();
     roundRect(g, cx, by, cardW, cardH, 28);
@@ -290,4 +282,13 @@ const HDHDoc = (function () {
     g.fillStyle = '#FFFFFF';
     g.font = 'bold 22px Arial, sans-serif';
     g.textAlign = 'center';
-        
+    g.fillText('IMPORTANT INFORMATION & USAGE TERMS', cx + cardW / 2, by + 40);
+
+    g.textAlign = 'left';
+    g.fillStyle = '#1E293B';
+    g.font = '20px Arial, sans-serif';
+    const notes = [
+      '1. This Digital NIN Slip / Card is generated from verified identity records.',
+      '2. Keep your National Identification Number (NIN) confidential at all times.',
+      '3. Cut along the card border and laminate for durable wallet use.',
+                
