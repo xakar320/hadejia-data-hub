@@ -1,10 +1,10 @@
 let rec = null;
 
 async function init() {
-  if (!(await idSession())) return;
-  const id = new URLSearchParams(location.search).get('id');
-  if (!id) { $('#box').textContent = 'No record selected.'; return; }
   try {
+    if (!(await idSession())) return;
+    const id = new URLSearchParams(location.search).get('id');
+    if (!id) { $('#box').textContent = 'No record selected.'; return; }
     rec = (await idApi('id-get', { id: id })).data;
     render();
   } catch (e) {
@@ -54,4 +54,3 @@ function render() {
 }
 
 init();
-       
