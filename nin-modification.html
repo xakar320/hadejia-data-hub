@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIN Modification — Hadejia Data Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/voice.css">
+<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/identity.css">
+<style>
+  .mod-card h2 { font-size: 19px; margin-bottom: 4px; }
+  .mod-card .sub { color: var(--ink-soft); font-size: 13px; margin-bottom: 14px; }
+  .mod-card .field select, .mod-card .field input, .mod-card .field textarea { width: 100%; }
+  .mod-card .field textarea { padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: inherit; font-size: 14px; background: #fff; min-height: 84px; resize: vertical; }
+  .mod-card .req { color: #c0392b; }
+  .mod-card .cost { display: flex; justify-content: space-between; align-items: center; background: var(--paper-dim); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-size: 14px; margin: 6px 0 12px; }
+  .mod-card .cost strong { font-size: 20px; }
+  .mod-card .agree { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; margin: 6px 0 14px; }
+  .mod-card .agree input { margin-top: 3px; }
+  .mod-card details { background: var(--paper-dim); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px; }
+  .mod-card details summary { cursor: pointer; font-weight: 600; }
+  .mod-card details ul { margin: 8px 0 0 18px; }
+  .mod-card details li { margin-bottom: 4px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1B2540">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+</head>
+<body>
+<div class="topbar">
+  <a href="identity.html">← Back</a>
+  <h1>NIN Modification</h1>
+</div>
+
+<div class="page wide">
+  <div class="card balance-card">
+    <div class="label">Wallet Balance</div>
+    <div class="amount mono" id="wallet-balance">Loading…</div>
+  </div>
+
+  <div class="card mod-card" id="form-card">Loading…</div>
+
+  <a class="btn btn-ghost" href="verification-history.html" style="display:block;text-align:center;text-decoration:none;margin-bottom:12px;background:var(--paper);">📂 My requests</a>
+  <p class="disclaimer">You are charged once when you submit. If the request is not successful, the money is returned to your wallet automatically.</p>
+</div>
+
+<div id="toast-wrap"></div>
+
+<script src="js/supabase.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/pin-modal.js"></script>
+<script src="js/identity-common.js"></script>
+<script src="js/nin-modification.js?v=1"></script>
+<script src="js/pwa-register.js"></script>
+</body>
+</html>
