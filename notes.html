@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notes — Hadejia Data Hub</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2196F3">
+<style>
+  :root { --blue:#2196F3; --green:#2e7d32; --red:#d32f2f; --bg:#eceff1; --line:#e0e0e0; --ink:#1c1c1c; --soft:#6b7280; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans', system-ui, -apple-system, Roboto, Arial, sans-serif; font-size: 15px; }
+  button { font: inherit; cursor: pointer; }
+  .bar { background: var(--blue); color: #fff; display: flex; align-items: center; gap: 10px; padding: 14px 14px; position: sticky; top: 0; z-index: 5; }
+  .bar h1 { font-size: 19px; margin: 0; flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar a, .bar button { color: #fff; background: none; border: 0; font-size: 22px; padding: 4px 8px; text-decoration: none; }
+  .wrap { padding: 12px; padding-bottom: 150px; }
+  input[type=text], input[type=search], input[type=date], input[type=time], input:not([type]) { width: 100%; padding: 12px; border: 1px solid #cfd8dc; border-radius: 8px; font: inherit; background: #fff; }
+  .sum, .tot { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border: 1px solid var(--line); }
+  .sum { margin: 10px 0; border-radius: 8px; overflow: hidden; }
+  .sum div, .tot div { padding: 8px 6px; text-align: center; border-right: 1px solid var(--line); }
+  .sum div:last-child, .tot div:last-child { border-right: 0; }
+  .sum span, .tot span { display: block; font-size: 12px; color: var(--soft); }
+  .sum b, .tot b { font-size: 16px; }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+  .acc { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-bottom: 8px; }
+  .acc .nm { font-weight: 600; word-break: break-word; padding-right: 10px; } .acc .bal { font-weight: 700; white-space: nowrap; }
+  .empty { text-align: center; color: var(--soft); padding: 30px 10px; }
+  .btn { border: 0; border-radius: 8px; padding: 14px; font-weight: 700; color: #fff; background: var(--blue); width: 100%; }
+  .btn.green { background: #4CAF50; } .btn.red { background: #EF5350; } .btn.ghost { background: #fff; color: var(--blue); border: 1px solid var(--blue); }
+  .btn:disabled { opacity: .6; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px; background: var(--blue); }
+  .chip { border: 1px solid #fff; background: rgba(255,255,255,.18); color: #fff; padding: 6px 14px; border-radius: 18px; white-space: nowrap; }
+  .chip.on { background: #fff; color: var(--blue); font-weight: 700; }
+  .day { background: #e3e8eb; font-weight: 700; padding: 8px 10px; margin: 10px -2px 6px; border-radius: 6px; font-size: 14px; }
+  .ent { display: flex; justify-content: space-between; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 6px; }
+  .ent .l { min-width: 0; padding-right: 10px; } .ent .note { font-weight: 600; word-break: break-word; min-height: 20px; } .ent .time { color: var(--soft); font-size: 13px; margin-top: 4px; }
+  .ent .r { text-align: right; white-space: nowrap; } .ent .amt { font-size: 18px; font-weight: 700; } .ent .rb { color: var(--soft); font-size: 13px; margin-top: 4px; }
+  .foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); z-index: 6; }
+  .foot .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+  .foot .overall { text-align: center; font-size: 12px; color: var(--soft); margin-bottom: 4px; min-height: 0; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: #fff; width: 100%; max-width: 560px; border-radius: 16px 16px 0 0; padding: 16px; max-height: 92vh; overflow-y: auto; }
+  .sheet h2 { margin: 0 0 12px; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet h2 button { background: none; border: 0; font-size: 24px; color: var(--soft); }
+  .seg { display: flex; gap: 10px; margin-bottom: 12px; }
+  .seg button { flex: 1; border: 0; border-radius: 22px; padding: 11px; background: #e0e0e0; font-weight: 700; }
+  #sheet-entry[data-kind=in] #k-in.on { background: #4CAF50; color: #fff; }
+  #sheet-entry[data-kind=out] #k-out.on { background: #EF5350; color: #fff; }
+  .row2 { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; margin-bottom: 10px; }
+  .field { margin-bottom: 10px; } .field label { display: block; font-size: 13px; color: var(--soft); margin-bottom: 4px; }
+  #e-amount { font-size: 22px; font-weight: 700; }
+  .calc { min-height: 20px; color: var(--soft); font-size: 14px; margin-top: 4px; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .acts.one { grid-template-columns: 1fr; }
+  .logo-btn { display: inline-flex; align-items: center; gap: 6px; background: #fff !important; color: #1B2540 !important; border: 2px solid #C6F135 !important; border-radius: 22px; padding: 3px 12px 3px 3px !important; font-size: 13px !important; font-weight: 700; white-space: nowrap; }
+  .logo-btn img { width: 28px; height: 28px; border-radius: 50%; display: block; }
+  .logo-btn:disabled { opacity: .6; }
+  .menu { position: absolute; right: 10px; top: 52px; background: #fff; color: var(--ink); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); min-width: 190px; z-index: 30; overflow: hidden; }
+  .menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 13px 16px; color: var(--ink); font-size: 15px; }
+  .menu button + button { border-top: 1px solid var(--line); } .menu .del { color: var(--red); }
+  #toast-wrap { position: fixed; top: 70px; left: 0; right: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  .toast { background: #263238; color: #fff; padding: 10px 16px; border-radius: 8px; max-width: 90%; } .toast.err { background: var(--red); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div id="app" hidden>
+
+  <!-- All accounts -->
+  <section id="v-accounts">
+    <div class="bar"><a href="admin.html" aria-label="Back">←</a><h1>📒 Notes</h1><button id="btn-pdf-all" class="logo-btn" aria-label="Download report of all accounts"><img src="icons/icon-192.png" alt=""><span>PDF</span></button></div>
+    <div class="wrap">
+      <input type="search" id="acc-search" placeholder="Search account" autocomplete="off">
+      <div class="sum" id="acc-sum"></div>
+      <div id="acc-list"></div>
+    </div>
+    <div class="foot"><button class="btn" id="add-acc">+ Add account</button></div>
+  </section>
+
+  <!-- One account -->
+  <section id="v-account" hidden>
+    <div class="bar" style="position:sticky;">
+      <button id="back-acc" aria-label="Back">←</button><h1 id="acc-name"></h1><button id="btn-pdf" class="logo-btn" aria-label="Download report"><img src="icons/icon-192.png" alt=""><span>PDF</span></button><button id="menu-btn" aria-label="Menu">⋮</button>
+      <div class="menu" id="menu" hidden>
+        <button id="m-share">📤 Share statement</button>
+        <button id="m-rename">✏️ Rename account</button>
+        <button id="m-delete" class="del">🗑️ Delete account</button>
+      </div>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip on" data-p="all">All</button><button class="chip" data-p="daily">Daily</button><button class="chip" data-p="weekly">Weekly</button><button class="chip" data-p="monthly">Monthly</button><button class="chip" data-p="yearly">Yearly</button>
+    </div>
+    <div class="wrap">
+      <input type="search" id="ent-search" placeholder="Search note or amount" autocomplete="off" style="margin-bottom:6px;">
+      <div id="ent-list"></div>
+    </div>
+    <div class="foot">
+      <div class="two"><button class="btn green" id="btn-in">Cash In</button><button class="btn red" id="btn-out">Cash Out</button></div>
+      <div class="overall" id="ent-overall"></div>
+      <div class="tot" id="ent-tot"></div>
+    </div>
+  </section>
+</div>
+
+<!-- New / edit entry -->
+<div class="overlay" id="sheet-entry" data-kind="in" hidden>
+  <div class="sheet">
+    <h2><span id="entry-title">New entry</span><button id="e-close" aria-label="Close">×</button></h2>
+    <div class="seg"><button id="k-in" class="on">Cash In</button><button id="k-out">Cash Out</button></div>
+    <div class="row2"><input type="date" id="e-date"><input type="time" id="e-time"></div>
+    <div class="field"><label for="e-amount">Amount (you can type sums like 50000+20000)</label>
+      <input id="e-amount" inputmode="decimal" autocomplete="off" placeholder="0"><div class="calc" id="e-calc"></div></div>
+    <div class="field"><label for="e-note">Note</label><input id="e-note" autocomplete="off" placeholder="Note" maxlength="300"></div>
+    <div class="acts" id="e-acts">
+      <button class="btn ghost" id="e-exit">Save and exit</button>
+      <button class="btn" id="e-continue">Save and continue</button>
+    </div>
+    <div class="acts one"><button class="btn red" id="e-del" hidden style="margin-top:10px;">Delete this entry</button></div>
+  </div>
+</div>
+
+<!-- Add / rename account -->
+<div class="overlay" id="sheet-name" hidden>
+  <div class="sheet">
+    <h2><span id="name-title">Add account</span><button id="name-close" aria-label="Close">×</button></h2>
+    <div class="field"><input id="name-input" autocomplete="off" placeholder="Name" maxlength="80"></div>
+    <div class="acts one"><button class="btn" id="name-save">Save</button></div>
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/notes.js?v=2"></script>
+</body>
+</html>
