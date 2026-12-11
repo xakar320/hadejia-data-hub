@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trade Feed — Hadejia Data Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/voice.css">
+<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/studio.css">
+<link rel="stylesheet" href="css/crypto.css">
+<style>
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile .v { font-size: 15px; }
+  .feedbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .feedbar .chips { display: flex; gap: 6px; flex: 1 1 auto; }
+  .feedbar .chips button, .feedbar .act { border: 1px solid var(--line); background: #fff; border-radius: 18px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .feedbar .chips button.on { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .feedbar .act { color: var(--ink); }
+  .feedbar .act:disabled { opacity: .5; }
+  #meta { font-size: 12px; color: var(--ink-soft); margin-bottom: 8px; }
+  .fr { display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); }
+  .fr.buy { background: var(--teal-soft); } .fr.sell { background: var(--rust-soft); }
+  .fr .ic { font-size: 20px; font-weight: 700; width: 26px; text-align: center; } .fr.buy .ic { color: var(--teal); } .fr.sell .ic { color: var(--rust); }
+  .fr .mid { flex: 1; min-width: 0; } .fr .t { font-size: 14px; word-break: break-word; } .fr .s { font-size: 12px; color: var(--ink-soft); margin-top: 2px; font-family: var(--font-mono); }
+  .fr .tag { display: inline-block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1px 7px; margin-left: 4px; color: var(--ink-soft); }
+  .fr .rt { text-align: right; white-space: nowrap; } .fr .a { font-family: var(--font-mono); font-weight: 600; } .fr .ago { font-size: 12px; color: var(--ink-soft); }
+  .empty { text-align: center; color: var(--ink-soft); padding: 24px 8px; font-size: 13px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1B2540">
+</head>
+<body>
+<div class="topbar"><a href="crypto.html">← Back</a><h1>Trade Feed</h1></div>
+<div class="page wide">
+  <div id="mode"></div>
+  <div class="banner risk">⚠️ Trading crypto carries a real risk of loss. Hadejia Data Hub does not promise or guarantee any profit. Past results do not predict future results.</div>
+  <div class="tiles" id="stats"></div>
+  <div class="card pad" id="open-box" hidden><h3>📈 Open now</h3><div id="open"></div></div>
+  <div class="card pad">
+    <h3>📡 Trade Feed</h3>
+    <div class="feedbar">
+      <div class="chips" id="chips"><button data-f="all" class="on">All</button><button data-f="buy">Buys</button><button data-f="sell">Sells</button></div>
+      <button class="act" id="b-pause">⏸ Pause</button><button class="act" id="b-refresh">↻</button>
+    </div>
+    <div id="meta"></div>
+    <div id="feed"><div class="empty">Loading…</div></div>
+    <button class="btn btn-ghost" id="b-pdf" style="margin-top:10px;width:100%;">📄 Download report (PDF)</button>
+  </div>
+</div>
+<div id="toast-wrap"></div>
+<script src="js/supabase.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/crypto-report.js?v=1"></script>
+<script src="js/trade-feed.js?v=1"></script>
+</body>
+</html>
