@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API Access — Hadejia Data Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/voice.css">
+<link rel="stylesheet" href="css/nav.css">
+<style>
+  .keybox { background: #f3facc; border: 1px solid #c6f135; border-radius: 10px; padding: 12px; margin: 10px 0 14px; }
+  .keytext { font-family: var(--font-mono); font-size: 13px; word-break: break-all; background: #fff; border: 1px dashed #94a3b8; border-radius: 8px; padding: 10px; margin: 8px 0; user-select: all; }
+  .warn { color: #b03a2e; font-size: 13px; margin: 8px 0 0; }
+  .krow { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+  .krow.revoked { opacity: .55; }
+  .sub { color: var(--ink-soft); font-size: 13px; }
+  .field label { display: block; font-size: 13px; color: var(--ink-soft); margin-bottom: 4px; }
+  .field input { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
+  #docs h4 { margin: 18px 0 6px; font-size: 15px; }
+  pre { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12px; margin: 6px 0; white-space: pre; }
+  code { font-family: var(--font-mono); font-size: 12.5px; background: #eef2f7; padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+  .mini { padding: 6px 12px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .idc { cursor: pointer; }
+  .scroll { overflow-x: auto; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1B2540">
+</head>
+<body>
+<div class="topbar"><a href="dashboard.html">← Back</a><h1>API Access</h1></div>
+<div class="page wide">
+  <div class="card pad"><h3>🔌 Your API</h3><div id="status">Loading…</div></div>
+  <div class="card pad" id="prices-card" hidden><h3>💰 Your prices</h3><div class="scroll" id="prices"></div></div>
+  <div class="card pad" id="docs" hidden><h3>📖 How to use it</h3><div id="docs-body"></div></div>
+</div>
+<div id="toast-wrap"></div>
+<script src="js/supabase.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/api-access.js?v=1"></script>
+</body>
+</html>
