@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ePINs — Hadejia Data Hub</title><link rel="stylesheet" href="css/voice.css"><link rel="stylesheet" href="css/nav.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script></head><body>
+<div class="topbar"><a href="admin.html">← Admin</a><h1>ePINs Stock</h1></div><div class="page"><div class="card"><label><input type="checkbox" id="sw" disabled> ePIN sales ON</label></div><div class="card">
+<div class="field"><label>Network</label><select id="net"><option>MTN</option><option>AIRTEL</option><option>GLO</option><option>9MOBILE</option></select></div>
+<div class="field"><label>Card value (₦)</label><input type="number" id="amt" value="100"></div>
+<div class="field"><label>Selling price (₦)</label><input type="number" id="price"></div>
+<div class="field"><label>PINs PDF</label><input type="file" id="pdf" accept="application/pdf"></div>
+<div class="field"><label>Check: PIN,Serial (one per line)</label><textarea id="rows" rows="10" style="width:100%"></textarea><div id="n"></div></div>
+<button class="btn btn-primary" id="up">Upload to stock</button></div>
+<div class="card"><div class="field"><label>Or buy from XEPINS (quantity)</label><input type="number" id="qty" value="10"></div><button class="btn btn-primary" id="xe">Buy from XEPINS</button></div></div>
+<script src="js/supabase.js"></script><script src="js/epins-api.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const lines = () => $('rows').value.split('\n').filter(l => l.trim());
+const count = () => $('n').textContent = lines().length + ' PINs';
+$('rows').oninput = count;
+$('pdf').onchange = async () => {
+  const doc = await pdfjsLib.getDocument({ data: await $('pdf').files[0].arrayBuffer() }).promise;
+  let text = '';
+  for (let i = 1; i <= doc.numPages; i++) text += (await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(' ') + '\n';
+  // MTN receipt: "# serial Pin 123 456 789 012 345 67"
+  const clean = s => s.replace(/\D/g, '');
+  let found = [...text.matchAll(/#\s*([\d\s]+?)\s*Pin\s*((?:\d[\s-]*){17})/g)].map(m => clean(m[2]) + ',' + clean(m[1]));
+  if (!found.length) found = (text.match(/(?<!\d)\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4,5}(?!\d)/g) || []).map(clean);
+  $('rows').value = [...new Set(found)].join('\n'); count();
+  const face = text.match(/NLOG(\d+)/); if (face) $('amt').value = face[1];
+  if (!found.length) alert('No PINs found in this PDF.');
+};
+epApi('list').then(d => { $('sw').checked = d.enabled; $('sw').disabled = false; }).catch(e => alert(e.message));
+$('sw').onchange = async () => {
+  $('sw').disabled = true;
+  try { await epApi('toggle', { enabled: $('sw').checked }); }
+  catch (e) { $('sw').checked = !$('sw').checked; alert(e.message); }
+  $('sw').disabled = false;
+};
+const base = () => ({ network: $('net').value, amount: $('amt').value, price: Number($('price').value) || 0 });
+async function run(btn, action, body) {
+  btn.disabled = true;
+  try { const r = await epApi(action, body); alert('PINs added: ' + r.added); if (action === 'xepins') localStorage.removeItem('xref'); }
+  catch (e) { alert(e.message); }
+  btn.disabled = false;
+}
+$('up').onclick = () => run($('up'), 'upload', { ...base(), rows: lines().map(l => { const [pin, serial] = l.split(','); return { pin, serial: (serial || '').trim() }; }) });
+$('xe').onclick = () => {
+  const order = { ...base(), qty: $('qty').value };
+  let s; try { s = JSON.parse(localStorage.getItem('xref')); } catch (e) {}
+  const key = [order.network, order.amount, order.qty].join();
+  if (!s || s.key !== key) s = { key, ref: crypto.randomUUID() };
+  localStorage.setItem('xref', JSON.stringify(s));
+  run($('xe'), 'xepins', { ...order, ref: s.ref });
+};
+</script></body></html>
