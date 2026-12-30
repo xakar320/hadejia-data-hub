@@ -1,12 +1,16 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ePINs — Hadejia Data Hub</title><link rel="stylesheet" href="css/voice.css"><link rel="stylesheet" href="css/nav.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script></head><body>
-<div class="topbar"><a href="admin.html">← Admin</a><h1>ePINs Stock</h1></div><div class="page"><div class="card"><label><input type="checkbox" id="sw" disabled> ePIN sales ON</label></div><div class="card">
+<div class="topbar"><a href="admin.html">← Admin</a><h1>ePINs Stock</h1></div><div class="page"><div class="card"><label><input type="checkbox" id="sw" disabled> ePIN sales ON</label></div><div class="card"><b>Stock left</b><div id="stock">Loading…</div></div><div class="card">
 <div class="field"><label>Network</label><select id="net"><option>MTN</option><option>AIRTEL</option><option>GLO</option><option>9MOBILE</option></select></div>
 <div class="field"><label>Card value (₦)</label><input type="number" id="amt" value="100"></div>
 <div class="field"><label>Selling price (₦)</label><input type="number" id="price"></div>
 <div class="field"><label>PINs PDF</label><input type="file" id="pdf" accept="application/pdf"></div>
 <div class="field"><label>Check: PIN,Serial (one per line)</label><textarea id="rows" rows="10" style="width:100%"></textarea><div id="n"></div></div>
 <button class="btn btn-primary" id="up">Upload to stock</button></div>
+<div class="card"><p>Uses the network, card value and price chosen above.</p>
+<button class="btn btn-primary" id="pr">Update price only</button>
+<div class="field"><label>Cards to take out for my own use</label><input type="number" id="tq" value="1" min="1" max="100"></div><button class="btn btn-primary" id="tk">Take out</button>
+<button class="btn btn-primary" id="del" style="background:#b91c1c">Delete all unsold</button></div>
 <div class="card"><div class="field"><label>Or buy from XEPINS (quantity)</label><input type="number" id="qty" value="10"></div><button class="btn btn-primary" id="xe">Buy from XEPINS</button></div></div>
 <script src="js/supabase.js"></script><script src="js/epins-api.js"></script>
 <script>
@@ -26,7 +30,11 @@ $('pdf').onchange = async () => {
   const face = text.match(/NLOG(\d+)/); if (face) $('amt').value = face[1];
   if (!found.length) alert('No PINs found in this PDF.');
 };
-epApi('list').then(d => { $('sw').checked = d.enabled; $('sw').disabled = false; }).catch(e => alert(e.message));
+const refresh = () => epApi('list').then(d => {
+  $('sw').checked = d.enabled; $('sw').disabled = false;
+  $('stock').innerHTML = d.prices.map(p => `<div>${esc(p.network)} ₦${p.amount} (price ₦${p.price}): <b>${p.stock}</b> ${p.stock === 0 ? '⛔ Out of stock' : p.stock <= 10 ? '⚠️ Low' : ''}</div>`).join('') || 'No cards yet';
+}).catch(e => alert(e.message));
+refresh();
 $('sw').onchange = async () => {
   $('sw').disabled = true;
   try { await epApi('toggle', { enabled: $('sw').checked }); }
@@ -36,10 +44,21 @@ $('sw').onchange = async () => {
 const base = () => ({ network: $('net').value, amount: $('amt').value, price: Number($('price').value) || 0 });
 async function run(btn, action, body) {
   btn.disabled = true;
-  try { const r = await epApi(action, body); alert('PINs added: ' + r.added); if (action === 'xepins') localStorage.removeItem('xref'); }
+  try { const r = await epApi(action, body); alert('PINs added: ' + r.added); refresh(); if (action === 'xepins') localStorage.removeItem('xref'); }
   catch (e) { alert(e.message); }
   btn.disabled = false;
 }
+async function act(btn, action, body, done) {
+  btn.disabled = true;
+  try { alert(done(await epApi(action, body))); refresh(); }
+  catch (e) { alert(e.message); }
+  btn.disabled = false;
+}
+$('pr').onclick = () => act($('pr'), 'price', base(), r => 'Price is now ₦' + r.price);
+$('tk').onclick = () => confirm(`Take out ${$('tq').value} x ${$('net').value} ₦${$('amt').value}?`) &&
+  act($('tk'), 'take', { ...base(), price: 0, qty: $('tq').value }, r => r.taken + ' taken out. Open Recharge ePINs to see and print them.');
+$('del').onclick = () => confirm(`Permanently delete ALL unsold ${$('net').value} ₦${$('amt').value} cards?`) &&
+  act($('del'), 'delete', { ...base(), price: 0 }, r => r.deleted + ' cards deleted');
 $('up').onclick = () => run($('up'), 'upload', { ...base(), rows: lines().map(l => { const [pin, serial] = l.split(','); return { pin, serial: (serial || '').trim() }; }) });
 $('xe').onclick = () => {
   const order = { ...base(), qty: $('qty').value };
