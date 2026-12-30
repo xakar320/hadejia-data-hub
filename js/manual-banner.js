@@ -12,7 +12,7 @@
       const r = await fetch('/api/place-order?action=manual-list', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } });
       if (r.status === 403) return clearInterval(timer); // not an admin
       if (!r.ok) return;
-      const msg = (await r.json()).data.map(t => `🔔 MTN mai bashi ${t.recipient} — ₦${t.amount} tana pending, ka yi manual (done ${t.code})`).join('     •     ');
+      const msg = (await r.json()).data.map(t => `🔔 MTN voice ${t.recipient} — ₦${t.amount} is pending, process manually (done ${t.code})`).join('     •     ');
       if (msg === last) return;
       last = msg; text.textContent = msg; bar.style.display = msg ? 'block' : 'none';
       if (anim) anim.cancel();

@@ -18,6 +18,7 @@ const HDH_NAV_LINKS = [
     { href: 'data.html',        icon: '📶', label: 'Buy Data' },
     { href: 'airtime.html',     icon: '📱', label: 'Buy Airtime' },
     { href: 'voice.html',       icon: '☎️', label: 'Buy Voice Bundle' },
+    { href: 'epins.html',       icon: '🎟️', label: 'Recharge ePINs' },
     { href: 'cable.html',       icon: '📺', label: 'Cable TV' },
     { href: 'electricity.html', icon: '⚡', label: 'Electricity' },
     { href: 'transactions.html',icon: '🧾', label: 'Transaction History' },
@@ -205,7 +206,7 @@ async function hdhAddAdminLink(userId) {
         const { data: profile } = await client.from('users').select('role').eq('id', userId).maybeSingle();
         if (!profile || !['admin', 'superadmin'].includes(profile.role)) return;
         // admins only. Admin is the last one, right above Logout
-        add([mk('hdh-nav-notes-link', 'notes.html', '📒', 'Notes'), mk('hdh-nav-apiusers-link', 'api-users.html', '🔑', 'API Users'), mk('hdh-nav-admin-link', 'admin.html', '🛠️', 'Admin', '10px')]);
+        add([mk('hdh-nav-notes-link', 'notes.html', '📒', 'Notes'), mk('hdh-nav-epins-link', 'epins-admin.html', '🗃️', 'ePINs Stock'), mk('hdh-nav-apiusers-link', 'api-users.html', '🔑', 'API Users'), mk('hdh-nav-admin-link', 'admin.html', '🛠️', 'Admin', '10px')]);
     } catch (e) { /* no extra links if the role cannot be read */ }
 }
 
